@@ -1,10 +1,15 @@
 package com.celestial.autototem;
 
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
+import net.minecraft.screen.ScreenHandler;
+import net.minecraft.screen.sync.ItemStackHash;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.text.Text;
 
@@ -111,7 +116,7 @@ public final class TotemController {
             needSince = now;
         }
         long delay = config.effectiveDelayMs();
-        if (now - needSince < delay || (lastAction >= 0 && now - lastAction < Math.max(delay, RETRY_MS))) {
+        if (now - needSince < delay || (lastAction >= 0 && now - lastAction < Math.max(delay, retryMs(client, player)))) {
             state = State.WAITING;
             return;
         }
@@ -119,6 +124,9 @@ public final class TotemController {
         // Los espacios 0-8 (barra rápida) son 36-44 en el contenedor del jugador.
         int slotId = source < HOTBAR_SIZE ? MAIN_SIZE + source : source;
         client.interactionManager.clickSlot(player.playerScreenHandler.syncId, slotId, OFFHAND_BUTTON, SlotActionType.SWAP, player);
+        if (config.antiGhost) {
+            requestResync(client, player.playerScreenHandler);
+        }
         lastAction = now;
         needSince = -1;
         state = State.WAITING;
@@ -127,12 +135,31 @@ public final class TotemController {
         }
     }
 
+    /**
+     * Pide al servidor el inventario real: un clic fuera de la ventana, con el cursor
+     * vacío y una revisión atrasada, no mueve nada y hace que reenvíe todo.
+     */
+    private static void requestResync(MinecraftClient client, ScreenHandler handler) {
+        if (client.getNetworkHandler() == null) {
+            return;
+        }
+        client.getNetworkHandler().sendPacket(new ClickSlotC2SPacket(handler.syncId, handler.getRevision() - 1,
+                (short) -999, (byte) 0, SlotActionType.PICKUP, Int2ObjectMaps.emptyMap(), ItemStackHash.EMPTY));
+    }
+
+    /** Con ping alto se espera la respuesta del servidor antes de reintentar. */
+    private static long retryMs(MinecraftClient client, ClientPlayerEntity player) {
+        if (client.getNetworkHandler() == null) {
+            return RETRY_MS;
+        }
+        PlayerListEntry entry = client.getNetworkHandler().getPlayerListEntry(player.getUuid());
+        int ping = entry == null ? 0 : entry.getLatency();
+        return Math.max(RETRY_MS, Math.min(ping + 100L, 1500L));
+    }
+
     private void waitAs(State newState) {
         state = newState;
         needSince = -1;
-        if (newState == State.EQUIPPED) {
-            lastAction = -1;
-        }
     }
 
     /** Nunca elige la ranura seleccionada: lo de la mano principal no se mueve. */

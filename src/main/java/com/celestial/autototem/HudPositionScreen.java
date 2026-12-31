@@ -48,8 +48,8 @@ public final class HudPositionScreen extends Screen {
     }
 
     private void move(Click click) {
-        config.hudX = (click.x() - Hud.WIDTH / 2.0) / Math.max(1, width - Hud.WIDTH);
-        config.hudY = (click.y() - Hud.HEIGHT / 2.0) / Math.max(1, height - Hud.HEIGHT);
+        config.hudX = (click.x() - Hud.width(config) / 2.0) / Math.max(1, width - Hud.width(config));
+        config.hudY = (click.y() - Hud.height(config) / 2.0) / Math.max(1, height - Hud.height(config));
         config.sanitize();
     }
 

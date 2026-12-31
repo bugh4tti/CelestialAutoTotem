@@ -27,6 +27,8 @@ public final class Config {
     public boolean notifications = true;
     public boolean hud = true;
     public boolean offhandProtection = true;
+    public boolean antiGhost = true;
+    public boolean compactHud = false;
     /** Posición del HUD como fracción de la pantalla (0 a 1). */
     public double hudX = 0.01;
     public double hudY = 0.30;
@@ -69,6 +71,8 @@ public final class Config {
         notifications = d.notifications;
         hud = d.hud;
         offhandProtection = d.offhandProtection;
+        antiGhost = d.antiGhost;
+        compactHud = d.compactHud;
         hudX = d.hudX;
         hudY = d.hudY;
         save();

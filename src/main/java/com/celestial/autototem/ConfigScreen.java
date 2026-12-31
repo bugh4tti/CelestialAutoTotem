@@ -47,6 +47,8 @@ public final class ConfigScreen extends Screen {
         rows.add(new Toggle("Notifications", () -> config.notifications, v -> config.notifications = v));
         rows.add(new Toggle("HUD", () -> config.hud, v -> config.hud = v));
         rows.add(new Toggle("Offhand Protection", () -> config.offhandProtection, v -> config.offhandProtection = v));
+        rows.add(new Toggle("HUD compacto", () -> config.compactHud, v -> config.compactHud = v));
+        rows.add(new Toggle("Anti-ghost", () -> config.antiGhost, v -> config.antiGhost = v));
         rows.add(new Button("Mover HUD", () -> client.setScreen(new HudPositionScreen(this))));
         rows.add(new Button("Reset Settings", config::reset));
         rows.add(new Button("Listo", this::close));
