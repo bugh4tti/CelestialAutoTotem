@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "celestialautototem",
+  "version": "${version}",
+  "name": "CelestialAutoTotem",
+  "description": "AutoTotem configurable de Celestial: respeta tu mano principal y tu segunda mano.",
+  "authors": ["Bughatti"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.celestial.autototem.CelestialAutoTotem"],
+    "modmenu": ["com.celestial.autototem.ModMenuIntegration"]
+  },
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "1.21.9",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": { "modmenu": "*" }
+}
