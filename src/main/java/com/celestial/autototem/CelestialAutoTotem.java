@@ -34,6 +34,15 @@ public final class CelestialAutoTotem implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // Solo en la prueba de GitHub Actions: carga la clase para verificar el mixin.
+        if (Boolean.getBoolean("celestial.verifyMixins")) {
+            try {
+                Class.forName("net.minecraft.client.network.ClientPlayNetworkHandler");
+                LOGGER.info("Mixin verificado");
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(e);
+            }
+        }
         config = Config.load();
         controller = new TotemController(config);
 

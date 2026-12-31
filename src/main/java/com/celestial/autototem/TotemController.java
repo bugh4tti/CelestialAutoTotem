@@ -18,6 +18,7 @@ public final class TotemController {
     public enum State {
         DISABLED("Desactivado"),
         EQUIPPED("Equipado"),
+        CONFIRMING("Confirmando..."),
         WAITING("Esperando retraso"),
         NO_TOTEMS("Sin tótems"),
         OFFHAND_BUSY("2ª mano ocupada"),
@@ -38,6 +39,8 @@ public final class TotemController {
     private static final int HOTBAR_SIZE = 9;
     /** Espera mínima antes de repetir una acción que el servidor no confirmó. */
     private static final long RETRY_MS = 250;
+    /** Si la confirmación nunca llega, se vuelve a intentar pasado este tiempo. */
+    private static final long CONFIRM_TIMEOUT_MS = 5000;
 
     private final Config config;
     private State state = State.IDLE;
@@ -46,9 +49,18 @@ public final class TotemController {
     private long needSince = -1;
     private long lastAction = -1;
     private boolean warnedNoTotems;
+    /** Hay un equipamiento que el servidor todavía no confirmó. */
+    private boolean pending;
+    private int countAtSwap = -1;
+    private boolean announced;
 
     public TotemController(Config config) {
         this.config = config;
+    }
+
+    /** El servidor envió el inventario completo del jugador. */
+    public void onServerInventory() {
+        pending = false;
     }
 
     public State state() {
@@ -66,6 +78,8 @@ public final class TotemController {
             needSince = -1;
             lastAction = -1;
             warnedNoTotems = false;
+            pending = false;
+            countAtSwap = -1;
             totemCount = 0;
             state = config.enabled ? State.IDLE : State.DISABLED;
             return;
@@ -80,6 +94,17 @@ public final class TotemController {
         }
         previousCount = totemCount;
 
+        long now = System.nanoTime() / 1_000_000L;
+        // Se gastó un tótem: el siguiente no espera a la acción anterior.
+        if (countAtSwap >= 0 && totemCount < countAtSwap) {
+            countAtSwap = -1;
+            pending = false;
+            lastAction = -1;
+        }
+        if (pending && now - lastAction > CONFIRM_TIMEOUT_MS) {
+            pending = false;
+        }
+
         if (!config.enabled) {
             waitAs(State.DISABLED);
             return;
@@ -87,7 +112,14 @@ public final class TotemController {
         ItemStack offhand = player.getOffHandStack();
         if (isTotem(offhand)) {
             warnedNoTotems = false;
-            waitAs(State.EQUIPPED);
+            waitAs(pending ? State.CONFIRMING : State.EQUIPPED);
+            if (!pending && countAtSwap >= 0) {
+                announceConfirmed(player);
+            }
+            return;
+        }
+        if (pending) {
+            waitAs(State.CONFIRMING);
             return;
         }
         if (!offhand.isEmpty() && config.offhandProtection) {
@@ -111,12 +143,11 @@ public final class TotemController {
             return;
         }
 
-        long now = System.nanoTime() / 1_000_000L;
         if (needSince < 0) {
             needSince = now;
         }
         long delay = config.effectiveDelayMs();
-        if (now - needSince < delay || (lastAction >= 0 && now - lastAction < Math.max(delay, retryMs(client, player)))) {
+        if (now - needSince < delay || (lastAction >= 0 && now - lastAction < Math.max(delay, config.antiGhost ? RETRY_MS : retryMs(client, player)))) {
             state = State.WAITING;
             return;
         }
@@ -126,11 +157,22 @@ public final class TotemController {
         client.interactionManager.clickSlot(player.playerScreenHandler.syncId, slotId, OFFHAND_BUTTON, SlotActionType.SWAP, player);
         if (config.antiGhost) {
             requestResync(client, player.playerScreenHandler);
+            pending = true;
         }
+        countAtSwap = totemCount;
+        announced = false;
         lastAction = now;
         needSince = -1;
-        state = State.WAITING;
-        if (isTotem(player.getOffHandStack())) {
+        state = pending ? State.CONFIRMING : State.WAITING;
+        if (!pending && isTotem(player.getOffHandStack())) {
+            notify(player, "Tótem equipado");
+        }
+    }
+
+    /** Avisa una sola vez cuando el servidor confirma (countAtSwap sigue sirviendo para detectar el gasto). */
+    private void announceConfirmed(ClientPlayerEntity player) {
+        if (config.antiGhost && !announced) {
+            announced = true;
             notify(player, "Tótem equipado");
         }
     }

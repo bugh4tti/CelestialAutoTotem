@@ -13,6 +13,7 @@ El menú se abre desde Mod Menu, con la tecla **O** o escribiendo `/autototem` e
 - *Inventory Detection* desactivada: solo busca tótems en la barra rápida.
 - El retraso se revisa en cada tick, así que la precisión es de unos 50 ms.
 - *Anti-ghost*: tras equipar, pide al servidor que reenvíe el inventario real.
+- Con *Anti-ghost* el HUD muestra "Confirmando..." hasta que el servidor responde.
 - No actúa con un cofre u otro contenedor abierto.
 
 Muchos servidores prohíben AutoTotem. Revisa sus reglas antes de usarlo.

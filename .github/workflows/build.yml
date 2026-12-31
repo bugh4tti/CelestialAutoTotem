@@ -44,6 +44,7 @@ jobs:
           done
           cat client.log
           grep -q "CelestialAutoTotem cargado" client.log
+          grep -q "Mixin verificado" client.log
           ! grep -qE "Minecraft has crashed|Crash Report" client.log
       - name: Publicar release
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

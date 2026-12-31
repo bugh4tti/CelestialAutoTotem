@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.celestial.autototem.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["InventoryMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
